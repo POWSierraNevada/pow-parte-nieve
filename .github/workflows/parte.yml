@@ -1,0 +1,117 @@
+name: Parte de nieve
+
+# Cada mañana a las 9:00 (hora de España) pinta la historia con el parte oficial
+# de Sierra Nevada y la publica en el Instagram de POW. No depende del Mac de Dulce.
+# GitHub trabaja en hora UTC y a veces arranca con retraso, así que hay dos relojes
+# (6:35 y 7:35 UTC) y el que llega entre las 8:00 y las 11:59 de España espera
+# dentro hasta las 9:00 en punto. Si ya se publicó la de hoy, el otro no hace nada.
+
+on:
+  schedule:
+    - cron: "35 6 * * *"
+    - cron: "35 7 * * *"
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar en Instagram (si no, solo pinta la imagen, para probar)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: parte
+
+jobs:
+  parte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - name: ¿Toca ahora?
+        id: toca
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          h=$(date +%H)
+          if [ "$h" -ge 8 ] && [ "$h" -le 11 ]; then echo "si=1" >> "$GITHUB_OUTPUT"; else echo "No toca: en España son las $(date +%H:%M)"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.toca.outputs.si == '1'
+
+      - name: ¿Ya está publicada la de hoy?
+        id: hecha
+        if: steps.toca.outputs.si == '1'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "historias/$(date +%F).publicada" ]; then
+            echo "La de hoy ya está publicada; no se repite."
+          else
+            echo "no=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Esperar a las 9:00
+        if: steps.hecha.outputs.no == '1' && github.event_name == 'schedule'
+        run: |
+          falta=$(( $(date -d "today 09:00" +%s) - $(date +%s) ))
+          if [ "$falta" -gt 0 ]; then echo "Faltan $falta segundos"; sleep "$falta"; fi
+
+      - name: Pintar la historia
+        if: steps.hecha.outputs.no == '1'
+        run: |
+          pip install --quiet pillow
+          python3 parte_nube.py pintar
+
+      - name: Guardar la imagen
+        if: steps.hecha.outputs.no == '1'
+        run: |
+          git config user.name "POW parte de nieve"
+          git config user.email "actions@users.noreply.github.com"
+          git add historias
+          git commit -m "Parte de nieve $(date +%F)" || echo "Sin cambios"
+          git push
+
+      - name: Publicar en Instagram
+        if: steps.hecha.outputs.no == '1' && (github.event_name == 'schedule' || inputs.publicar)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          if [ -z "$IG_TOKEN" ]; then echo "Todavía no hay llave de Instagram: la imagen está hecha, pero no se publica."; exit 0; fi
+          url="https://raw.githubusercontent.com/${{ github.repository }}/$(git rev-parse HEAD)/historias/$(date +%F).jpg"
+          for i in 1 2 3 4 5 6; do curl -sfI "$url" > /dev/null && break; sleep 10; done
+          python3 parte_nube.py publicar "$url"
+          date "+%F %H:%M" > "historias/$(date +%F).publicada"
+          git add historias
+          git commit -m "Parte de nieve $(date +%F) publicado"
+          git push
+
+      # 20-dic, Dulce: los días que la estación abre tarde, volver a mirar el parte unos minutos después
+      # de la hora anunciada y publicar la historia actualizada (ya abierta, no abre, o abre a otra hora).
+      - name: Si abre tarde, volver a mirar y actualizar
+        if: steps.hecha.outputs.no == '1' && (github.event_name == 'schedule' || inputs.publicar)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          for vuelta in 1 2 3; do
+            img=$(python3 parte_nube.py seguir | tail -1)
+            if [ -z "$img" ]; then break; fi
+            git add historias
+            git commit -m "Parte de nieve $(date +%F): actualizado ($img)"
+            git push
+            if [ -z "$IG_TOKEN" ]; then echo "Sin llave de Instagram: la imagen nueva está hecha, pero no se publica."; continue; fi
+            url="https://raw.githubusercontent.com/${{ github.repository }}/$(git rev-parse HEAD)/historias/$img"
+            for i in 1 2 3 4 5 6; do curl -sfI "$url" > /dev/null && break; sleep 10; done
+            python3 parte_nube.py publicar "$url"
+          done
+
+      # La llave de Instagram dura 60 días: se renueva sola los días 1 y 15
+      - name: Renovar la llave de Instagram
+        if: steps.hecha.outputs.no == '1' && github.event_name == 'schedule'
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ secrets.LLAVE_GITHUB }}
+        run: |
+          dia=$(date +%-d)
+          if [ -n "$IG_TOKEN" ] && { [ "$dia" = "1" ] || [ "$dia" = "15" ]; }; then
+            nueva=$(python3 parte_nube.py renovar)
+            [ -n "$nueva" ] && gh secret set IG_TOKEN --body "$nueva" --repo "${{ github.repository }}"
+          fi

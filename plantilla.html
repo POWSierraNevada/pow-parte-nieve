@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(fuentes/Figtree-variable.ttf);font-weight:300 900}
+@font-face{font-family:IS;src:url(fuentes/InstrumentSerif-Regular.ttf)}
+@font-face{font-family:IS;src:url(fuentes/InstrumentSerif-Italic.ttf);font-style:italic}
+@font-face{font-family:Arch;src:url("fuentes/Archivo[wdth,wght].ttf");font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Arch;src:url("fuentes/Archivo-Italic[wdth,wght].ttf");font-weight:100 900;font-stretch:62% 125%;font-style:italic}
+@font-face{font-family:Frau;src:url("fuentes/Fraunces[SOFT,WONK,opsz,wght].ttf");font-weight:100 900}
+:root{--turq:#74b4b5;--negro:#0d0d0a;--crema:#f3efe7}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:F,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;position:relative;background:#0d0d0a}
+.abs{position:absolute}
+.centro{left:0;right:0;text-align:center}
+.foto{position:absolute;inset:0;background-size:cover;background-position:center}
+.logo-svg{display:block;width:100%;height:auto}
+.grano{position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* ---------- A · PELÍCULA ---------- */
+.a-ser{font-family:IS,serif;font-weight:400;letter-spacing:-.012em;line-height:1.02}
+.a-ser i{font-style:italic}
+.a-cap{font:600 22px/1.4 F,sans-serif;letter-spacing:.34em;text-transform:uppercase}
+.a-sub{background:linear-gradient(transparent 80%,var(--turq) 80%,var(--turq) 90%,transparent 90%);padding:0 .03em}
+.a-som{text-shadow:0 2px 28px rgba(0,0,0,.28)}
+.a-txt{font:500 34px/1.42 F,sans-serif}
+/* ---------- B · CARTEL ---------- */
+.b{font-family:Arch,sans-serif;font-style:italic;font-weight:900;font-stretch:100%;text-transform:uppercase;line-height:.9;letter-spacing:-.012em}
+.b-som{text-shadow:0 3px 0 rgba(0,0,0,.18),0 8px 40px rgba(0,0,0,.32)}
+.b-slab{display:inline-block;background:var(--turq);color:var(--negro);padding:.1em .18em .04em;transform:rotate(-3deg);text-shadow:none;
+  box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.b-peg{display:inline-block;background:var(--negro);color:#fff;font:italic 800 26px/1 Arch,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+  padding:15px 22px 13px;border-radius:10px;transform:rotate(3deg);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.b-peg.t{background:var(--turq);color:var(--negro)}
+.b-peg.w{background:#fff;color:var(--negro)}
+.b-txt{font:700 36px/1.34 F,sans-serif}
+/* ---------- C · DIARIO ---------- */
+.c-caja{display:inline;font:800 58px/1.5 F,sans-serif;padding:.1em .32em .12em;border-radius:.3em;background:#fff;color:var(--negro);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.c-caja.t{background:var(--turq);color:var(--negro)}
+.c-caja.n{background:var(--negro);color:#fff}
+.c-may{text-transform:uppercase;letter-spacing:.005em}
+.c-ser{font-family:Frau,serif;font-weight:700;font-variation-settings:"SOFT" 60,"WONK" 0,"opsz" 96;letter-spacing:-.01em;line-height:1.04}
+.c-som{text-shadow:0 1px 3px rgba(0,0,0,.35),0 2px 22px rgba(0,0,0,.25)}
+.c-txt{font:700 36px/1.34 F,sans-serif}
+.c-ubi{display:inline-flex;align-items:center;gap:12px;background:#fff;color:var(--negro);border-radius:14px;padding:15px 24px 14px 18px;
+  font:800 30px/1 F,sans-serif;text-transform:uppercase;letter-spacing:.01em;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+/* ---------- D · PLANO ---------- */
+.d{font-family:Arch,sans-serif;font-weight:800;font-stretch:100%;letter-spacing:-.028em;line-height:.94}
+.d-lab{font:700 21px/1.2 Arch,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.d-fila{display:flex;justify-content:space-between;align-items:center;border-top:3px solid currentColor;padding-top:16px}
+.d-sub{background:linear-gradient(transparent 60%,var(--sub) 60%,var(--sub) 93%,transparent 93%);padding:0 .04em}
+.d-txt{font:500 32px/1.34 Arch,sans-serif;letter-spacing:-.005em}
+.d-caja{position:absolute;padding:28px 32px;font:600 40px/1.28 Arch,sans-serif;letter-spacing:-.012em}
+/* ---------- E · CROMO ---------- */
+.e-marco{position:absolute;border-radius:30px;overflow:hidden;border:7px solid var(--negro);background:var(--negro);box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.e-placa{position:absolute;left:0;right:0;bottom:0;background:var(--negro);padding:30px 40px 34px}
+.e-nom{font-family:Arch,sans-serif;font-weight:900;font-stretch:72%;text-transform:uppercase;line-height:.86;letter-spacing:.004em}
+.e-chip{display:inline-block;border-radius:999px;padding:12px 20px 11px;font:800 22px/1 Arch,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.e-dato{font:700 22px/1.2 Arch,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--turq)}
+.e-txt{font:500 30px/1.32 Arch,sans-serif}
+/* ---------- F · REVISTA ---------- */
+.f-con{font-family:Arch,sans-serif;font-weight:900;font-stretch:70%;text-transform:uppercase;line-height:.86;letter-spacing:.002em}
+.f-lin{font:700 21px/1.25 Arch,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+.f-raya{display:flex;justify-content:space-between;border-top:2px solid rgba(255,255,255,.9);border-bottom:2px solid rgba(255,255,255,.9);padding:12px 2px 10px}
+.f-sub{background:linear-gradient(transparent 58%,var(--turq) 58%,var(--turq) 90%,transparent 90%);padding:0 .03em}
+.f-som{text-shadow:0 2px 26px rgba(0,0,0,.32)}
+.f-num{display:inline-block;background:var(--turq);color:var(--negro);font:800 22px/1 Arch,sans-serif;padding:7px 10px 6px;margin-right:12px;letter-spacing:.04em}
+.f-txt{font:500 32px/1.34 Arch,sans-serif}
+
+/* ---------- I · Película en Figtree ---------- */
+.i-t{font-family:F,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.04}
+.i-t b{font-weight:800}
+/* ---------- G · Web ---------- */
+.g-t{font-family:F,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.0}
+.g-sub{background:linear-gradient(transparent 54%,#45a5b2 54%,#45a5b2 85%,transparent 85%);padding:0 .06em;margin:0 -.06em}
+.g-k{font:700 22px/1.25 F,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.g-txt{font:500 34px/1.38 F,sans-serif}
+.g-som{text-shadow:0 2px 24px rgba(0,0,0,.25)}
+/* ---------- H · Mínimo ---------- */
+.h-t{font:600 40px/1.25 F,sans-serif;letter-spacing:-.01em}
+.h-k{font:600 20px/1.3 F,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.92}
+.h-som{text-shadow:0 1px 3px rgba(0,0,0,.3),0 2px 20px rgba(0,0,0,.22)}
+
+.zona{display:none;position:absolute;border:4px dashed #ff2d55;background:rgba(255,45,85,.12);color:#ff2d55;
+  font:700 26px/1.2 -apple-system,sans-serif;align-items:center;justify-content:center;text-align:center;padding:10px}
+body.guia .zona{display:flex}
+.segura{display:none;position:absolute;left:0;right:0;background:rgba(255,45,85,.2);color:#fff;font:600 22px/1 -apple-system,sans-serif;padding:14px 20px}
+body.guia .segura{display:block}
+.i-pill{display:inline-block;border:2px solid rgba(255,255,255,.9);border-radius:999px;padding:12px 22px 11px;font:700 21px/1 F,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.i-caja{font:600 40px/1.3 F,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35),0 2px 20px rgba(0,0,0,.28)}
+.coord{display:inline-block;border:2.5px solid rgba(255,255,255,.95);background:rgba(10,22,36,.3);padding:18px 28px 16px;
+  font:600 28px/1.35 F,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:left}
+</style></head><body style="background:#0d0d0a">@@CUERPO@@</body></html>

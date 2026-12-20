@@ -66,14 +66,30 @@ def cielo(s):
 
 
 def elegir(d, hoy):
-    """El parte de hoy; si aún no está, la previsión de hoy. None si no hay nada de hoy."""
+    """El parte de HOY; si aún no está, la previsión de HOY. None si Cetursa todavía no ha publicado el de hoy.
+    20-dic, Dulce: «mucha atención a que sea del día actual y no se puede publicar utilizando los datos del día anterior».
+    Dos comprobaciones: la fecha del parte es la de hoy, y su hora es de hoy (entre las 5:00 y ahora mismo): así no
+    cuela ni el parte de ayer ni una previsión para hoy escrita ayer por la tarde."""
     partes = {p["Name"]: p["Parte"]["partenieve"] for p in d["Partes"]}
     fecha = hoy.strftime("%d/%m/%Y")
+    ahora = ahora_madrid()
     for nombre in ("Hoy", "Previsión", "Prevision"):
         p = partes.get(nombre)
-        if p and p["general"]["fecha"] == fecha:
-            return p, nombre
+        if not p or limpio(p["general"].get("fecha")) != fecha:
+            continue
+        h = hora(p["general"].get("hora"))
+        if hoy == ahora.date() and not ("05:00" <= h <= (ahora + datetime.timedelta(minutes=5)).strftime("%H:%M")):
+            continue
+        return p, nombre
     return None
+
+
+def ahora_madrid():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo("Europe/Madrid")).replace(tzinfo=None)
+    except Exception:
+        return datetime.datetime.now()
 
 
 ZONAS = [("veleta", "Veleta"), ("laguna", "Laguna"), ("borreguiles", "Borreguiles"),
@@ -214,173 +230,47 @@ def datos(p, nombre):
 
 def comprobar(x):
     """Si al parte le falta lo principal, mejor no publicar nada que publicar una historia con huecos."""
-    faltan = [k for k in ("hora", "pistas", "remontes", "temp") if x[k] == ""]
+    faltan = [k for k in (("hora", "temp") if estado(x) == "cerrada" else ("hora", "pistas", "remontes", "temp")) if x[k] == ""]
     if not (x["esp_min"] or x["esp_max"]):
         faltan.append("espesor")
     if faltan:
         raise SystemExit("Al parte oficial le faltan datos (%s). No se publica." % ", ".join(faltan))
     # Por la tarde, con la estación ya cerrada, el parte pasa a «previsión» con todo a cero
     # (visto el 16-dic a las 16:42: 0 pistas, « m» esquiables). Eso no se publica nunca.
-    if x["prevision"] and (x["pistas"] in ("", "0") or x["remontes"] in ("", "0")):
+    if estado(x) != "cerrada" and x["prevision"] and (x["pistas"] in ("", "0") or x["remontes"] in ("", "0")):
         raise SystemExit("El parte viene como previsión y con pistas o remontes a cero. No se publica.")
     abierta = x["prevision"] or x["remontes"] not in ("", "0")
     if abierta and not any(c.isdigit() for c in x["km"]):
         raise SystemExit("El parte no trae los kilómetros esquiables. No se publica.")
 
 
-# ---------- el dibujo (igual que parte_nieve.py del Mac) ----------
-CSS_PARTE = """
-.a-som{text-shadow:0 1px 3px rgba(0,0,0,.45),0 2px 22px rgba(0,0,0,.32)}
-.pn-cap{font:700 21px/1.2 F,sans-serif;letter-spacing:.3em;text-transform:uppercase;opacity:.92}
-.pn-big{font-weight:800;letter-spacing:-.035em;line-height:.9}
-.pn-fila{display:grid;border-top:2px solid rgba(255,255,255,.6)}
-.pn-c{padding:24px 0 0}
-.pn-v{font:800 70px/1 F,sans-serif;letter-spacing:-.03em;margin-top:12px;white-space:nowrap}
-.pn-v small{font-size:.42em;font-weight:700;letter-spacing:0;margin-left:4px}
-.pn-d{font:500 25px/1.25 F,sans-serif;margin-top:8px;opacity:.95}
-.pn-w{font:800 52px/1.05 F,sans-serif;letter-spacing:-.02em;margin-top:14px}
-.pn-wl{font-size:42px}
-.pn-punto{display:inline-block;width:22px;height:22px;border-radius:50%;margin:0 10px -2px 0;border:2px solid rgba(255,255,255,.9)}
-.pn-color{display:inline-block;margin:0 18px;font:700 28px/1 F,sans-serif;white-space:nowrap}
-.pn-cero{opacity:.45;font-weight:500}
-.pn-caja{border:2.5px solid rgba(255,255,255,.95);background:rgba(10,22,36,.38);padding:26px 34px 22px;text-align:left}
-.pn-caja li{list-style:none;font:600 29px/1.3 F,sans-serif;padding-left:30px;position:relative;margin-top:8px}
-.pn-caja li:before{content:"";position:absolute;left:0;top:.42em;width:13px;height:13px;border-radius:50%;background:var(--turq)}
-"""
-COLORES = [("V", "verde", "verdes", "#3cae5c"), ("A", "azul", "azules", "#2f7fd8"),
-           ("R", "roja", "rojas", "#e0413a"), ("N", "negra", "negras", "#111111")]
+# ---------- el dibujo: SOLO el modelo aprobado el 20-dic-2026 (pintar.py; abierta / retraso / cerrada) ----------
+# 20-dic, Dulce: «SOLO utilices los tres que he aprobado»; «los modelos antiguos… no se utiliza nada de eso».
+# Los diseños anteriores están en descartado/modelos-antiguos-20dic y en RECUERDOS; aquí no se pinta con ellos.
+def estado(x):
+    """abierta · retraso · cerrada (los tres casos del modelo aprobado)."""
+    sin_remontes = x["remontes"] in ("", "0") and not x["prevision"]
+    if x.get("no_abre") or limpio(x.get("estado")).lower().startswith("cerrad"):
+        return "cerrada"
+    if x.get("retraso") and (x["prevision"] or sin_remontes):
+        return "retraso"
+    return "cerrada" if sin_remontes else "abierta"
 
 
-def lista_y(cosas):
-    return cosas[0] if len(cosas) == 1 else ", ".join(cosas[:-1]) + " y " + cosas[-1]
-
-
-def cm(x):
-    if x["esp_min"] and x["esp_max"] and x["esp_min"] != x["esp_max"]:
-        return "%s–%s" % (x["esp_min"], x["esp_max"])
-    return x["esp_max"] or x["esp_min"]
-
-
-def celda(etq, valor, detalle="", clase="pn-v"):
-    return ('<div class="pn-c"><div class="pn-cap">%s</div><div class="%s">%s</div>%s</div>'
-            % (etq, clase, valor, '<div class="pn-d">%s</div>' % detalle if detalle else ""))
-
-
-def pieza(x, hoy, guia=False):
-    fecha = "%s %d de %s" % (DIAS[hoy.weekday()], hoy.day, MESES[hoy.month - 1])
-    # 19-dic: si el parte dice que hoy no abre, manda eso (con su motivo) sobre el «está cerrada» de siempre
-    cerrada = x["remontes"] in ("", "0") and not x["prevision"] and not x.get("no_abre")
-    # velo: 17-dic, 10:30, Dulce «ponle el velo menos fuerte» (antes 0.62 / 0.46 / 0.74)
-    # más suave arriba y un poco más detrás de la letra pequeña de abajo, que va sobre nieve blanca
-    c = FONDO.replace("rgba(8,16,30,0.50) 0%,rgba(8,16,30,0.38) 45%,rgba(8,16,30,0.64) 100%",
-                      "rgba(8,16,30,0.40) 0%,rgba(8,16,30,0.22) 40%,rgba(8,16,30,0.36) 58%,"
-                      "rgba(8,16,30,0.46) 86%,rgba(8,16,30,0.34) 100%")
-    assert "0.22) 40%" in c
-    # --- arriba: POW., fecha y el titular «Parte de nieve»
-    c += LOGO.replace("left:459px;top:232px;width:180px", "left:475px;top:300px;width:130px")
-    c += ('<div class="abs centro a-som" style="top:368px">'
-          '<div class="pn-cap">%s%s</div>'
-          '<div class="pn-big" style="font-size:120px;margin-top:20px">Parte de <span class="a-sub">nieve</span></div></div>'
-          % ("Previsión · " if x["prevision"] and not (x.get("retraso") or x.get("no_abre")) else "", fecha))
-    zonas = (" en " + lista_y(x["zonas"])) if 0 < len(x["zonas"]) <= 2 else ""
-    no_abre = bool(x.get("no_abre")) and not cerrada
-    retrasada = bool(x.get("retraso")) and not cerrada and not no_abre
-    if no_abre:
-        # 19-dic, 10:05, Dulce: «han dicho ya que hoy no abre». Lo grande es eso; luego nieve y tiempo, sin pistas ni remontes.
-        c += ('<div class="abs centro a-som" style="top:548px">'
-              '<div style="font:700 50px/1.2 F,sans-serif">Hoy la estación</div>'
-              '<div class="pn-big" style="font-size:180px;margin-top:8px">no abre</div>'
-              '<div style="font:600 40px/1.2 F,sans-serif;margin-top:22px">%s</div></div>'
-              % H.escape(x.get("motivo") or ""))
-    elif retrasada:
-        # 19-dic: «Se retrasa la apertura… a las 10:30h… (lluvia en todas las zonas)». Lo grande es la hora
-        # a la que abre; la nieve pasa a la fila de datos.
-        c += ('<div class="abs centro a-som" style="top:548px">'
-              '<div style="font:700 46px/1.2 F,sans-serif">Estación cerrada · abre a las</div>'
-              '<div class="pn-big" style="font-size:186px;margin-top:10px">%s<span style="font-size:.36em;letter-spacing:0;margin-left:14px">h</span></div>'
-              '<div style="font:600 40px/1.2 F,sans-serif;margin-top:16px">%s</div></div>'
-              % (x["retraso"], H.escape(x.get("motivo") or "apertura retrasada")))
-    else:
-        # --- el dato grande: la nieve
-        c += ('<div class="abs centro a-som" style="top:566px">'
-              '<div class="pn-big" style="font-size:196px">%s<span style="font-size:.36em;letter-spacing:0;margin-left:14px">cm</span></div>'
-              '<div style="font:600 44px/1.2 F,sans-serif;margin-top:14px">de nieve <b style="font-weight:800">%s</b>%s</div></div>'
-              % (cm(x), H.escape(x["calidad"]), H.escape(zonas)))
-    if cerrada:
-        c += ('<div class="abs centro a-som" style="top:960px"><div class="pn-big" style="font-size:84px;line-height:1.1">'
-              'Hoy la estación<br>está cerrada</div></div>')
-    else:
-        verbo = "previstos" if x["prevision"] else "abiertos"
-        # --- fila de 4: pistas, km, desnivel, remontes
-        if no_abre:
-            pass
-        elif retrasada:   # la nieve entra en la fila, en lugar del desnivel
-            c += ('<div class="abs a-som" style="top:884px;left:80px;right:80px">'
-                  '<div class="pn-fila" style="grid-template-columns:1.45fr .85fr 1.05fr .9fr;column-gap:26px">%s%s%s%s</div></div>'
-                  % (celda("Nieve", "%s<small>cm</small>" % cm(x), H.escape(x["calidad"])),
-                     celda("Pistas", x["pistas"], "previstas" if x["prevision"] else "abiertas"),
-                     celda("Kilómetros", "%s<small>km</small>" % (x["km_num"] or "–"), "esquiables"),
-                     celda("Remontes", x["remontes"], verbo)))
-        else:
-            c += ('<div class="abs a-som" style="top:884px;left:80px;right:80px">'
-                  '<div class="pn-fila" style="grid-template-columns:1fr 1.15fr 1.15fr 1fr;column-gap:26px">%s%s%s%s</div></div>'
-                  % (celda("Pistas", x["pistas"], "previstas" if x["prevision"] else "abiertas"),
-                     celda("Kilómetros", "%s<small>km</small>" % (x["km_num"] or "–"), "esquiables"),
-                     celda("Desnivel", "%s<small>m</small>" % (x["desnivel"] or "–"), "de bajada"),
-                     celda("Remontes", x["remontes"], verbo)))
-        # --- pistas por color y remontes por tipo
-        lineas = ""
-        # 17-dic, 10:25: todo más abajo («baja el texto un poco, está muy agrupado arriba»).
-        # 17-dic, 10:20: Dulce tachó la línea de colores («Todas verdes, perfectas para tus primeras bajadas»): fuera.
-        # x["colores"] se sigue calculando por si un día se quiere volver a poner.
-        if x["remontes_tipos"] and not no_abre:
-            lineas += ('<div class="pn-d" style="margin-top:16px;font-size:27px">%s</div>'
-                       % lista_y(["%d %s" % (n, nom) for n, nom in x["remontes_tipos"]]))
-        if lineas:
-            c += '<div class="abs centro a-som" style="top:1080px;left:60px;right:60px">%s</div>' % lineas
-        # --- el tiempo
-        temp = "%s<small>°C</small>" % x["temp"] if x["temp"] else "–"
-        rango_t = "hoy de %s a %s °C" % (x["tmin"], x["tmax"]) if x["tmin"] and x["tmax"] else "en Borreguiles"
-        if x["viento_min"] and x["viento_max"] and x["viento_min"] != x["viento_max"]:
-            viento = "%s–%s<small>km/h</small>" % (x["viento_min"], x["viento_max"])
-        else:
-            viento = "%s<small>km/h</small>" % (x["viento"] or "–")
-        cielo_txt = x["cielo"].replace("Cubierto y nevando", "Nevando") or "–"
-        extra = "<br>".join(H.escape(s) for s in (("visibilidad " + x["visibilidad"].lower()) if x["visibilidad"] else "",
-                                                  ("índice UV " + x["uv"].lower()) if x["uv"] else "") if s)
-        # 18-dic: «Parcialmente nuboso» ocupaba dos líneas grandes y lo de debajo se metía en la caja de avisos.
-        # Si el cielo es largo: letra algo menor, columna más ancha y la fila sube un poco.
-        largo = len(cielo_txt) > 10
-        if no_abre:
-            c += ('<div class="abs a-som" style="top:884px;left:80px;right:80px">'
-                  '<div class="pn-fila" style="grid-template-columns:1.3fr 0.95fr 1.25fr;column-gap:28px">%s%s%s</div></div>'
-                  % (celda("Nieve", "%s<small>cm</small>" % cm(x), H.escape(x["calidad"]) + H.escape(zonas)),
-                     celda("Temperatura", temp, rango_t),
-                     celda("Viento", viento, "según la zona")))
-            c += ('<div class="abs a-som" style="top:1120px;left:80px;right:80px"><div class="pn-fila" style="grid-template-columns:1fr">%s</div></div>'
-                  % celda("Cielo", H.escape(cielo_txt), H.escape(", ".join(s for s in (("visibilidad " + x["visibilidad"].lower()) if x["visibilidad"] else "",
-                                                                                      ("índice UV " + x["uv"].lower()) if x["uv"] else "") if s)), "pn-w"))
-        else:
-          c += ('<div class="abs a-som" style="top:%dpx;left:80px;right:80px">'
-              '<div class="pn-fila" style="grid-template-columns:0.95fr 1.2fr 1.35fr;column-gap:28px">%s%s%s</div></div>'
-              % (1176 if largo else 1200,
-                 celda("Temperatura", temp, rango_t),
-                 celda("Viento", viento, "según la zona"),
-                 celda("Cielo", H.escape(cielo_txt), extra, "pn-w pn-wl" if largo else "pn-w")))
-        # --- avisos de la estación
-        if x["avisos"]:
-            c += ('<div class="abs a-som" style="top:1422px;left:80px;right:80px"><div class="pn-caja">'
-                  '<div class="pn-cap" style="font-size:20px">Avisos de la estación</div><ul>%s</ul></div></div>'
-                  % "".join("<li>%s</li>" % H.escape(a) for a in x["avisos"]))
-    c += ('<div class="abs centro a-som" style="top:1640px"><div class="pn-d" style="font-size:21px;opacity:1">'
-          '%s</div></div>' % H.escape(x.get("fuente") or "Datos del parte oficial de Sierra Nevada · %s h" % x["hora"]))
-    if guia:
-        c += ('<div class="zona" style="left:220px;top:1700px;width:640px;height:110px">Pegatina de enlace «Reserva tu clase»</div>'
-              '<div class="segura" style="top:0;height:250px">Zona que tapa Instagram</div>'
-              '<div class="segura" style="bottom:0;height:250px">Zona de la caja de respuesta</div>')
-    h = open(os.path.join(AQUI, "plantilla.html"), encoding="utf-8").read()
-    h = h.replace("</style>", CSS_PARTE + "</style>", 1).replace("@@CUERPO@@", c)
-    return h.replace("<body ", '<body class="guia" ', 1) if guia else h
+def pintar_aprobado(hoy, salida):
+    """Lanza pintar.py con la foto que toca (rotan 4, una por día) y deja la imagen en «salida»."""
+    import glob
+    os.makedirs(os.path.join(AQUI, "salida"), exist_ok=True)
+    for f in glob.glob(os.path.join(AQUI, "salida", "*")):
+        os.remove(f)
+    foto = os.environ.get("FOTO") or str(hoy.toordinal() % 4 + 1)
+    r = subprocess.run([sys.executable, "-W", "ignore", os.path.join(AQUI, "pintar.py")], env=dict(os.environ, FOTO=foto),
+                       capture_output=True, text=True, timeout=400)
+    hechas = glob.glob(os.path.join(AQUI, "salida", hoy.isoformat() + "*.jpg"))
+    if r.returncode or not hechas:
+        raise SystemExit("No se ha podido pintar el parte: " + (r.stdout + r.stderr).strip()[-400:])
+    shutil.move(hechas[0], salida)
+    return foto
 
 
 def chrome():
@@ -408,15 +298,19 @@ def pintar_jpg(html_txt, salida):
 
 def pintar():
     hoy = hoy_madrid()
-    esperas = int(os.environ.get("ESPERAS", "6"))      # si el parte de hoy aún no ha salido: 6 intentos, uno cada 5 minutos
-    for i in range(esperas):
-        e = elegir(leer(), hoy)
-        if e:
+    # 20-dic, Dulce: «si no lo ha publicado, sigue mirando cada minuto hasta que Cetursa publique el parte de ese día».
+    tope = datetime.datetime.combine(hoy, datetime.time(*[int(t) for t in os.environ.get("TOPE", "14:20").split(":")]))
+    e = None
+    while True:
+        try:
+            e = elegir(leer(), hoy)
+        except Exception as err:
+            sys.stderr.write("No he podido leer el parte (%s).\n" % err)
+        if e or os.environ.get("UNA_VEZ") or ahora_madrid() >= tope:
             break
-        if i < esperas - 1:
-            time.sleep(300)
-    else:
-        raise SystemExit("El parte oficial no trae datos de hoy (%s). No se publica." % hoy.strftime("%d/%m/%Y"))
+        time.sleep(60)
+    if not e:
+        raise SystemExit("Cetursa no ha publicado todavía el parte de hoy (%s). No se publica nada." % hoy.strftime("%d/%m/%Y"))
     x = datos(*e)
     os.makedirs(os.path.join(AQUI, "historias"), exist_ok=True)
     # lo que decía el parte oficial a esa hora, guardado tal cual por si hay que mirar qué pasó
@@ -424,78 +318,69 @@ def pintar():
               ensure_ascii=False, indent=1)
     comprobar(x)
     salida = os.path.join(AQUI, "historias", hoy.isoformat() + ".jpg")
-    # 19-dic: los cuatro diseños que le gustan a Dulce (disenos.py), uno distinto cada día.
-    # pieza() de arriba es el diseño del 17-dic, que ya no quiere; se queda por si hay que volver.
-    import disenos
-    letra = disenos.letra_de(x, hoy)
-    pintar_jpg(disenos.pieza(x, hoy, letra), salida)
+    foto = pintar_aprobado(hoy, salida)
     # ficha para quien publica: solo existe si la imagen de hoy está pintada y los datos han pasado comprobar()
-    json.dump({"fecha": hoy.isoformat(), "diseno": letra, "estado": disenos.estado(x), "hora_parte": x["hora"],
-               "retraso": x.get("retraso") or "", "vuelta": 1,
-               "prevision": x["prevision"], "nieve_cm": disenos.cm(x), "pistas": x["pistas"], "remontes": x["remontes"]},
+    json.dump({"fecha": hoy.isoformat(), "foto": foto, "estado": estado(x), "hora_parte": x["hora"],
+               "retraso": x.get("retraso") or "", "vuelta": 1, "imagen": hoy.isoformat() + ".jpg",
+               "prevision": x["prevision"], "pistas": x["pistas"], "remontes": x["remontes"]},
               open(os.path.join(AQUI, "historias", hoy.isoformat() + ".lista.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(json.dumps(x, ensure_ascii=False))
     print(salida)
 
 
 # ---------- los días que abre tarde ----------
-def ahora_madrid():
-    try:
-        from zoneinfo import ZoneInfo
-        return datetime.datetime.now(ZoneInfo("Europe/Madrid")).replace(tzinfo=None)
-    except Exception:
-        return datetime.datetime.now()
-
-
 def seguir():
     """20-dic, Dulce: «todos los días que haya retraso de apertura hay que volver a mirar el parte unos minutos
     después para ver si ha abierto o no y actualizar el parte y publicarlo».
     Si la historia de hoy decía «abre a las HH:MM», espera hasta 5 minutos después de esa hora y vuelve a leer
     el parte. Si ha cambiado (ya abierta, no abre, o abre a otra hora) pinta historias/FECHA-2.jpg (-3, -4) y
     escribe su nombre: quien llama la publica. Si no hay nada nuevo que contar, no escribe nada."""
-    import disenos
     log = lambda m: sys.stderr.write(m + "\n")
     hoy = hoy_madrid()
     ruta = os.path.join(AQUI, "historias", hoy.isoformat() + ".lista.json")
     if not os.path.exists(ruta):
         return
     ficha = json.load(open(ruta, encoding="utf-8"))
-    if ficha.get("estado") != "retraso" or not ficha.get("retraso") or ficha.get("vuelta", 1) >= 4:
+    if ficha.get("estado") != "retraso" or not ficha.get("retraso") or ficha.get("vuelta", 1) >= 9:
         return
     h, m = (int(t) for t in ficha["retraso"].split(":"))
-    objetivo = datetime.datetime.combine(hoy, datetime.time(h % 24, m)) + datetime.timedelta(minutes=5)
+    # 20-dic, Dulce: «comprobando cada minuto a partir de la hora que han dicho… hasta que ponga si abren,
+    # si cierran definitivamente ese día o si vuelven a retrasar; y si vuelven a retrasar, lo mismo».
+    objetivo = datetime.datetime.combine(hoy, datetime.time(h % 24, m))
+    tope = datetime.datetime.combine(hoy, datetime.time(*[int(t) for t in os.environ.get("TOPE", "14:20").split(":")]))
     falta = (objetivo - ahora_madrid()).total_seconds()
     if falta > 4 * 3600:
         return log("Abre dentro de más de cuatro horas: no se espera.")
     if falta > 0 and not os.environ.get("SIN_ESPERA"):
         log("Abre a las %s: espero %d minutos y vuelvo a mirar." % (ficha["retraso"], falta // 60))
         time.sleep(falta)
-    x = None
-    for intento in range(int(os.environ.get("VUELTAS", "7"))):      # hasta una hora más, de 10 en 10 minutos
-        if intento:
-            time.sleep(600)
+    x, visto = None, ""
+    while True:                                        # cada minuto, hasta que el parte diga otra cosa
         try:
             el = elegir(leer(), hoy)
+            cand = datos(*el) if el else None
         except Exception as err:
+            cand = None
             log("No he podido leer el parte (%s)." % err)
-            continue
-        if not el:
-            continue
-        x = datos(*el)
-        if not (disenos.estado(x) == "retraso" and x["retraso"] == ficha["retraso"]):
+        if cand and not (estado(cand) == "retraso" and cand["retraso"] == ficha["retraso"]):
+            x = cand
             break
-        log("El parte de las %s sigue diciendo que abre a las %s." % (x["hora"], x["retraso"]))
-        x = None
+        if cand and cand["hora"] != visto:
+            visto = cand["hora"]
+            log("El parte de las %s sigue diciendo que abre a las %s." % (cand["hora"], cand["retraso"]))
+        if os.environ.get("UNA_VEZ") or ahora_madrid() >= tope:
+            break
+        time.sleep(60)
     if x is None:
-        return log("El parte no ha cambiado: no se publica nada más.")
+        return log("El parte no ha cambiado (he mirado hasta las %s): no se publica nada más." % ahora_madrid().strftime("%H:%M"))
     try:
         comprobar(x)
     except SystemExit as err:
         return log(str(err))
     vuelta = ficha.get("vuelta", 1) + 1
     nombre = "%s-%d.jpg" % (hoy.isoformat(), vuelta)
-    pintar_jpg(disenos.pieza(x, hoy, "D"), os.path.join(AQUI, "historias", nombre))
-    ficha.update({"estado": disenos.estado(x), "retraso": x.get("retraso") or "", "vuelta": vuelta, "hora_parte": x["hora"],
+    pintar_aprobado(hoy, os.path.join(AQUI, "historias", nombre))
+    ficha.update({"estado": estado(x), "retraso": x.get("retraso") or "", "vuelta": vuelta, "hora_parte": x["hora"],
                   "prevision": x["prevision"], "pistas": x["pistas"], "remontes": x["remontes"], "imagen": nombre})
     json.dump(ficha, open(ruta, "w", encoding="utf-8"), ensure_ascii=False)
     log("Nuevo: %s (parte de las %s)." % (ficha["estado"], x["hora"]))

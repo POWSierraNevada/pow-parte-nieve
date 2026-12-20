@@ -36,7 +36,7 @@ jobs:
     env:
       TZ: Europe/Madrid
       PUBLICAR: ${{ github.event_name == 'schedule' || inputs.publicar }}
-      RUTINA_ID: ${{ vars.RUTINA_ID }}
+      RUTINA_ID: trig_01JMaJFLcqpEVRvs4NPHGzxP   # la rutina de Claude «POW · publicar el parte de nieve»; no es un secreto
       RUTINA_TOKEN: ${{ secrets.RUTINA_TOKEN }}
     steps:
       - name: ¿Toca ahora?

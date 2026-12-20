@@ -1,10 +1,10 @@
 {
  "general": {
   "fecha": "20/12/2026",
-  "hora": "10:07:43",
-  "textoprevisionapertura": "Se retrasa la apertura a las 10:30h por limpieza de hielo en los remontes.Previsión de apertura para el dia 20 de diciembre, si las condiciones meteorológicas lo permiten. Aforo limitado. Por motivos de seguridad no se permite el esquí de montaña en las pistas innivadas. Ts Parador abierto al público. Actividades Mirlo Blanco abiertas."
+  "hora": "10:35:24",
+  "textoprevisionapertura": "Remontes y pistas en proceso de apertura. Aforo limitado. Por motivos de seguridad no se permite el esquí de montaña en las pistas innivadas. "
  },
- "estadoestacion": "Prevision",
+ "estadoestacion": "Abierta",
  "nieve": {
   "espesorminimo": "20",
   "espesormaximo": "40",
@@ -29,15 +29,15 @@
  },
  "remontes": {
   "@abiertos": "21",
-  "@totalremontesabiertos": "0",
-  "@totalremontesprevision": "7",
+  "@totalremontesabiertos": "7",
+  "@totalremontesprevision": "1",
   "tcalandalus": {
    "@nombre": "Tc. Al-Andalus",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "tcborreguiles": {
    "@nombre": "Tc. Borreguiles",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "tsstadium": {
    "@nombre": "Ts. Stadium",
@@ -73,7 +73,7 @@
   },
   "tsborreguiles1": {
    "@nombre": "Ts. Borreguiles I",
-   "#text": "False"
+   "#text": "True"
   },
   "tsmontebajo2": {
    "@nombre": "Ts. Montebajo",
@@ -81,7 +81,7 @@
   },
   "tsparador1": {
    "@nombre": "Ts. Parador I",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "tsdilar": {
    "@nombre": "Ts. Dilar",
@@ -109,15 +109,15 @@
   },
   "alfombraborreguiles": {
    "@nombre": "Alfombra Borreguiles",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "alfombradauro": {
    "@nombre": "Alfombra Dauro",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "alfombradauroII": {
    "@nombre": "Alfombra Dauro II",
-   "#text": "Prevision"
+   "#text": "True"
   },
   "alfombraelbosque": {
    "@nombre": "Alfombra El Bosque",
@@ -135,15 +135,15 @@
   },
   "trineoruso": {
    "@nombre": "Trineo Mirlo",
-   "#text": "True"
+   "#text": "False"
   },
   "pistahielo": {
    "@nombre": "Pista de Hielo",
-   "#text": "True"
+   "#text": "False"
   },
   "camarasborreguiles": {
    "@nombre": "Actividades Borreguiles",
-   "#text": "True"
+   "#text": "False"
   },
   "slalomparalelo": {
    "@nombre": "Slalom Gigante AUDI",

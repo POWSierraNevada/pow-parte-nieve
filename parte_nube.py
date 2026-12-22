@@ -98,6 +98,85 @@ def _con_tilde(w):
     return bien.upper() if w.isupper() and len(w) > 1 else (bien[:1].upper() + bien[1:] if w[:1].isupper() else bien)
 
 
+# 22-dic, Dulce: «faltas de ortografía también hay que corregirlas». Con un diccionario de español (carpeta ortografia/):
+# si una palabra no existe y hay UNA sola palabra correcta a una letra de distancia, se cambia; si hay varias posibles
+# o ninguna, se deja como la escribió Cetursa. Los nombres propios, las siglas y las palabras de _JERGA no se tocan.
+_JERGA = set("""innivada innivadas innivado innivados innivación innivar forfait forfaits telesquí telesquís snowpark
+    snowparks pisapistas online pradollano skipass freestyle freeride snowboard snowboards boardercross skicross
+    halfpipe funpark afterski carving slalom eslalon gigante supergigante trineo trineos mirlo sulayr borreguiles
+    telecabina telecabinas telesilla telesillas remonte remontes parking wifi web app apps email telemix raquetas
+    esquiable esquiables esquiador esquiadores snow ski esquí montebajo cauchiles monachil dílar zayas dauro veleta
+    alhambra stadium jara laguna parador cetursa mulhacén zahareña hoya mora km cm ha tc ts tq alf""".split())
+_LETRAS = "abcdefghijklmnopqrstuvwxyzáéíóúüñ"
+_PARES = [("b", "v"), ("g", "j"), ("c", "s"), ("c", "z"), ("s", "z"), ("y", "i"), ("ll", "y"), ("m", "n"), ("x", "s"),
+          ("r", "rr"), ("c", "k"), ("qu", "k"), ("c", "cc"), ("gu", "g"), ("gü", "gu"), ("h", ""), ("hi", "y"),
+          ("a", "á"), ("e", "é"), ("i", "í"), ("o", "ó"), ("u", "ú")]
+_dic, _ya = None, {}
+
+
+def _diccionario():
+    global _dic
+    if _dic is None:
+        carpeta = os.path.join(AQUI, "ortografia")
+        if carpeta not in sys.path:
+            sys.path.insert(0, carpeta)
+        from spylls.hunspell import Dictionary
+        _dic = Dictionary.from_files(os.path.join(carpeta, "es_ES"))
+    return _dic
+
+
+def _existe(w):
+    return w in _JERGA or _diccionario().lookup(w)
+
+
+def _ortografia(w, principio=False):
+    """La palabra bien escrita, o la misma si existe, si no se sabe cuál es o si algo falla."""
+    if len(w) < 4 or w in _ya:
+        return _ya.get(w, w)
+    try:
+        b = w.lower()
+        if _existe(b) or _existe(w) or (principio and _existe(b.capitalize())):
+            bien = b
+        else:
+            # 1.º las faltas de ortografía de verdad (b/v, g/j, h, c/s/z, y/ll, tildes…): una, y si no, dos a la vez
+            def cambios(pal):
+                salen = set()
+                for x, y in _PARES + [(q, p) for p, q in _PARES]:
+                    for k in range(len(pal) + 1):
+                        if pal.startswith(x, k):
+                            salen.add(pal[:k] + y + pal[k + len(x):])
+                salen.discard(pal)
+                return salen
+            una = cambios(b)
+            orto = sorted(c for c in una if _existe(c))
+            if not orto:
+                orto = sorted(c for c in set().union(*[cambios(u) for u in una]) if c != b and _existe(c))
+            otras = []
+            # 2.º una letra de más, de menos, cambiada o bailada (solo en palabras de 6 letras o más, y nunca la primera)
+            if not orto and len(b) >= 6:
+                otras = set()
+                for k in range(1, len(b) + 1):
+                    otras.update(b[:k] + l + b[k:] for l in _LETRAS)
+                    if k < len(b):
+                        otras.add(b[:k] + b[k + 1:])
+                        otras.update(b[:k] + l + b[k + 1:] for l in _LETRAS)
+                    if k < len(b) - 1:
+                        otras.add(b[:k] + b[k + 1] + b[k] + b[k + 2:])
+                otras = sorted(c for c in otras if c != b and _existe(c))
+            posibles = orto or otras
+            jerga = [c for c in posibles if c in _JERGA]
+            bien = posibles[0] if len(posibles) == 1 else (jerga[0] if len(jerga) == 1 else b)
+            if bien == b:
+                sys.stderr.write("Palabra que no conozco y dejo como está: «%s»%s\n"
+                                 % (w, (" (podría ser: %s)" % ", ".join(posibles[:5])) if posibles else ""))
+        sale = w if bien == b else (bien.upper() if w.isupper() else (bien[:1].upper() + bien[1:] if w[:1].isupper() else bien))
+    except Exception as err:
+        sys.stderr.write("Ortografía sin comprobar (%s).\n" % err)
+        sale = w
+    _ya[w] = sale
+    return sale
+
+
 def sin_erratas(texto, avisar=False):
     """«lass condiciones» → «las condiciones»; «la estacion» → «la estación». Solo quita letras repetidas que no
     existen en español y pone las tildes que faltan en palabras de la lista: las palabras siguen siendo las de Cetursa."""
@@ -115,6 +194,8 @@ def sin_erratas(texto, avisar=False):
                 and not (w[:1].isupper() and not w.isupper() and not principio)):          # nombre propio
             bien = _DOBLE.sub(lambda r: r.group(1), w)
         bien = _con_tilde(bien)
+        if not (w[:1].isupper() and not w.isupper() and not principio) and not (w.isupper() and len(w) <= 4 and not texto.isupper()):
+            bien = _ortografia(bien, principio)
         if avisar and bien != w:
             sys.stderr.write("Errata de Cetursa corregida: «%s» → «%s»\n" % (w, bien))
         return bien

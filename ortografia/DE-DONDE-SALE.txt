@@ -1,0 +1,3 @@
+es_ES.aff y es_ES.dic: diccionario de español de LibreOffice (github.com/LibreOffice/dictionaries, carpeta es), licencias GPL 3 / LGPL 3 / MPL 1.1.
+spylls 0.1.7: lector de diccionarios Hunspell en Python (github.com/zverok/spylls), licencia MPL 2.0; sin su carpeta data.
+Lo usa parte_nube.py (sin_erratas) para corregir las faltas de ortografía del texto de Cetursa antes de pintar el parte.

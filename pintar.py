@@ -20,7 +20,7 @@ CSS = '''@font-face{font-family:F;src:url(file://AQUI_/fuentes/Figtree-variable.
 body{font-family:F,sans-serif;color:#fff;position:relative;background:#0d0d0a}
 .bg{position:absolute;inset:0;background-size:cover;background-position:center}
 .velo{position:absolute;inset:0}
-.pow{font:800 76px/1 F;letter-spacing:-.02em}.pow i{font-style:normal;color:#74b4b5}
+.pow{font:800 66px/1 F;letter-spacing:-.02em}.pow i{font-style:normal;color:#74b4b5}
 .cap{font:700 24px/1.3 F;letter-spacing:.3em;text-transform:uppercase}
 .u{background:linear-gradient(#74b4b5,#74b4b5) 0 92%/100% 10px no-repeat;padding-bottom:4px}
 .cred{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:500 17px/1 F;opacity:.6}

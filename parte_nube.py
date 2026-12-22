@@ -40,7 +40,52 @@ def hoy_madrid():
 # ---------- el parte ----------
 def leer():
     req = urllib.request.Request(API, headers={"User-Agent": "Mozilla/5.0"})
-    return json.load(urllib.request.urlopen(req, timeout=30))
+    d = json.load(urllib.request.urlopen(req, timeout=30))
+    # 22-dic, Dulce: «el parte de hoy ha salido con una doble S porque Cetursa lo ha escrito mal… que se corrijan
+    # esas erratas antes de postear» (salió «lass condiciones»). Se corrige aquí, al leer, para que valga en todo.
+    for parte in d.get("Partes") or []:
+        try:
+            g = parte["Parte"]["partenieve"]["general"]
+        except (KeyError, TypeError):
+            continue
+        t = g.get("textoprevisionapertura")
+        if isinstance(t, str) and sin_erratas(t) != t:
+            g["textoprevisionapertura_cetursa"] = t          # lo que escribió Cetursa, tal cual, por si hay que mirarlo
+            g["textoprevisionapertura"] = sin_erratas(t, avisar=True)
+    return d
+
+
+# Letras que en español nunca van dobles (sí pueden: ll, rr, cc, nn y las vocales). Solo se toca eso: las palabras
+# siguen siendo las de Cetursa. No se tocan los nombres propios (mayúscula en mitad de la frase), las siglas ni
+# las palabras de otros idiomas de la lista.
+_DOBLE = re.compile(r"([bdfghjkmpqstvwxyz])\1+", re.I)
+_NO_TOCAR = ("tss", "cross", "express", "expres", "pass", "jazz", "pizz", "mozzarella", "buffet", "app", "hobby",
+             "shopping", "access", "fitness", "wellness", "business", "massage", "staff", "coffee", "office", "off",
+             "shuttle", "puzzle", "dossier", "gamma", "session", "happy", "boss", "miss", "hockey", "kiss", "glass",
+             "class", "press", "bull", "summit", "summer", "picassent", "booking", "rossignol", "odyssey", "issue")
+
+
+def sin_erratas(texto, avisar=False):
+    """«lass condiciones» → «las condiciones». Solo quita letras repetidas que no existen en español."""
+    def palabra(m):
+        w, i = m.group(0), m.start()
+        if not _DOBLE.search(w) or any(k in w.lower() for k in _NO_TOCAR):
+            return w
+        if w.isupper() and len(w) <= 4 and not texto.isupper():   # siglas
+            return w
+        trozo = (texto[:i].split() or [""])[-1] if texto[:i][-1:].strip() else ""
+        trozo += w + (texto[m.end():].split() or [""])[0] if texto[m.end():][:1].strip() else trozo + w
+        if re.search(r"[/@]|www\.|\.(es|com|org|net)\b", trozo, re.I):   # direcciones de web y de correo
+            return w
+        antes = texto[:i].rstrip(" \t\"'«(¡¿")
+        principio = not antes or antes[-1] in ".!?\n:;"
+        if w[:1].isupper() and not w.isupper() and not principio:   # nombre propio
+            return w
+        bien = _DOBLE.sub(lambda r: r.group(1), w)
+        if avisar:
+            sys.stderr.write("Errata de Cetursa corregida: «%s» → «%s»\n" % (w, bien))
+        return bien
+    return re.sub(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", palabra, texto)
 
 
 def limpio(s):

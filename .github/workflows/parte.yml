@@ -12,7 +12,7 @@ name: Parte de nieve
 #    diga si abre, si cierra o si lo retrasa otra vez; cada novedad se publica, y así hasta el final.
 #
 # GitHub va en hora UTC y a veces arranca tarde: hay dos relojes (uno para el horario de invierno y otro para
-# el de verano) y el trabajo espera dentro hasta las 8:58 de España. GitHub corta cualquier trabajo a las 6 horas.
+# el de verano) y el trabajo espera dentro hasta las 8:54 de España. GitHub corta cualquier trabajo a las 6 horas.
 
 on:
   schedule:
@@ -60,10 +60,10 @@ jobs:
             echo "no=1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Esperar a las 8:58
+      - name: Esperar a las 8:54
         if: steps.hecha.outputs.no == '1' && github.event_name == 'schedule'
         run: |
-          falta=$(( $(date -d "today 08:58" +%s) - $(date +%s) ))
+          falta=$(( $(date -d "today 08:54" +%s) - $(date +%s) ))
           if [ "$falta" -gt 0 ]; then echo "Faltan $falta segundos"; sleep "$falta"; fi
 
       - name: Pintar el parte de hoy (espera, mirando cada minuto, a que Cetursa lo publique)

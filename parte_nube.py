@@ -71,7 +71,8 @@ def elegir(d, hoy):
     Dos comprobaciones: la fecha del parte es la de hoy, y su hora es de hoy (entre las 5:00 y ahora mismo): así no
     cuela ni el parte de ayer ni una previsión para hoy escrita ayer por la tarde.
     21-dic, Dulce: «no puedes utilizar un parte de Cetursa que haya sido publicado antes de las 9 am»: el de primera
-    hora (8:08) es todavía una previsión y salió con «previstas». Solo valen los partes con hora de las 9:00 en adelante."""
+    hora (8:08) es todavía una previsión y salió con «previstas». Solo valen los partes con hora de las 9:00 en adelante.
+    22-dic, Dulce: «a partir de las 8:55 am cada día en vez de las 9 am» (el del 22-dic salió a las 8:55:44 y no valía)."""
     partes = {p["Name"]: p["Parte"]["partenieve"] for p in d["Partes"]}
     fecha = hoy.strftime("%d/%m/%Y")
     ahora = ahora_madrid()
@@ -80,7 +81,7 @@ def elegir(d, hoy):
         if not p or limpio(p["general"].get("fecha")) != fecha:
             continue
         h = hora(p["general"].get("hora"))
-        if hoy == ahora.date() and not ("09:00" <= h <= (ahora + datetime.timedelta(minutes=5)).strftime("%H:%M")):
+        if hoy == ahora.date() and not ("08:55" <= h <= (ahora + datetime.timedelta(minutes=5)).strftime("%H:%M")):
             continue
         return p, nombre
     return None
@@ -146,16 +147,19 @@ def pistas_por_color(pi):
 def avisos(texto):
     """Las frases cortas de las observaciones de la estación (máximo 4)."""
     t = limpio(texto)
+    # 22-dic: «Tss. Alhambra, Veleta y Emile Allais cerrados por acumulación de hielo.» salía roto («… Alhambra.» suelto):
+    # «Tss.» son varios telesillas, y las comas de esa lista de nombres no separan avisos
+    t = re.sub(r"\bTss\.\s*([^.]*)", lambda m: "Telesillas " + m.group(1).replace(", ", "\x01"), t)
     t = re.sub(r"\bTs\.\s*", "Telesilla ", t)
     t = re.sub(r"\bTc\.?\s+", "Telecabina ", t)
     t = re.sub(r"\bTq\.\s*", "Telesquí ", t)
-    trozos = re.split(r"(?<=[.!])\s+|\n+|,\s+(?=[A-ZÁÉÍÓÚ])", t)
+    trozos = re.split(r"(?<=[.!])\s+|(?<=[a-záéíóú][.!])(?=[A-ZÁÉÍÓÚ])|\n+|,\s+(?=[A-ZÁÉÍÓÚ])", t)
     # 18-dic: también «Remontes y pistas abiertos.» a secas: no avisa de nada, los números ya lo dicen
     fuera = ("prevision de apertura", "previsión de apertura", "remontes y pistas abiertos")
     salen = []
     for s in trozos:
-        s = s.strip().rstrip(".").strip()
-        if not s or len(s) > 60 or s.lower().startswith(fuera):
+        s = s.replace("\x01", ", ").strip().rstrip(".").strip()
+        if not s or len(s) > (80 if s.startswith("Telesillas ") else 60) or s.lower().startswith(fuera):
             continue
         salen.append(s[:1].upper() + s[1:] + ".")
     orden = lambda s: next((i for i, k in enumerate(("cerrad", "viento", "aforo", "acceso")) if k in s.lower()), 9)

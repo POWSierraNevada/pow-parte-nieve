@@ -72,7 +72,8 @@ def elegir(d, hoy):
     cuela ni el parte de ayer ni una previsión para hoy escrita ayer por la tarde.
     21-dic, Dulce: «no puedes utilizar un parte de Cetursa que haya sido publicado antes de las 9 am»: el de primera
     hora (8:08) es todavía una previsión y salió con «previstas». Solo valen los partes con hora de las 9:00 en adelante.
-    22-dic, Dulce: «a partir de las 8:55 am cada día en vez de las 9 am» (el del 22-dic salió a las 8:55:44 y no valía)."""
+    22-dic, Dulce: «a partir de las 8:55 am cada día en vez de las 9 am» (el del 22-dic salió a las 8:55:44 y no valía).
+    22-dic, más tarde: «pon desde las 8.53 am»."""
     partes = {p["Name"]: p["Parte"]["partenieve"] for p in d["Partes"]}
     fecha = hoy.strftime("%d/%m/%Y")
     ahora = ahora_madrid()
@@ -81,7 +82,7 @@ def elegir(d, hoy):
         if not p or limpio(p["general"].get("fecha")) != fecha:
             continue
         h = hora(p["general"].get("hora"))
-        if hoy == ahora.date() and not ("08:55" <= h <= (ahora + datetime.timedelta(minutes=5)).strftime("%H:%M")):
+        if hoy == ahora.date() and not ("08:53" <= h <= (ahora + datetime.timedelta(minutes=5)).strftime("%H:%M")):
             continue
         return p, nombre
     return None

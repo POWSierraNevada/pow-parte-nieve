@@ -4,8 +4,8 @@ name: Parte de nieve
 # y avisa a la rutina de Claude que la publica en Instagram con Metricool. No depende del Mac de Dulce.
 #
 # Lo que pidió Dulce el 20-dic-2026:
-#  · con el primer parte de HOY que Cetursa publique de las 8:55 en adelante (21-dic: nunca uno de primera hora,
-#    que todavía es una previsión; 22-dic: el límite pasa de las 9:00 a las 8:55); se mira cada minuto hasta que lo publique;
+#  · con el primer parte de HOY que Cetursa publique de las 8:53 en adelante (21-dic: nunca uno de primera hora,
+#    que todavía es una previsión; 22-dic: el límite pasa de las 9:00 a las 8:53); se mira cada minuto hasta que lo publique;
 #  · nunca con datos del día anterior (parte_nube.elegir comprueba la fecha y la hora del parte);
 #  · estación abierta o cerrada: se publica y ya no hay más partes hasta el día siguiente;
 #  · retraso de apertura: se publica el retraso y, desde la hora que diga Cetursa, se mira cada minuto hasta que

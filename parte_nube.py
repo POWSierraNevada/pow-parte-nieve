@@ -65,24 +65,57 @@ _NO_TOCAR = ("tss", "cross", "express", "expres", "pass", "jazz", "pizz", "mozza
              "class", "press", "bull", "summit", "summer", "picassent", "booking", "rossignol", "odyssey", "issue")
 
 
+# 22-dic, Dulce: «tildes que faltan corrige también». Solo palabras de esta lista (y las terminaciones de abajo), que
+# sin tilde no existen en español o en un parte no pueden ser otra cosa. Las dudosas (esta, aun, limite, cerrara…) no se tocan.
+_TILDES = {w.translate(str.maketrans("áéíóú", "aeiou")): w for w in (
+    "día días estación previsión esquí telesquí telesquís público públicos pública además también según después más "
+    "máximo máxima máximos máximas mínimo mínima mínimos mínimas número números kilómetro kilómetros centímetro "
+    "centímetros línea líneas área áreas próximo próxima próximos próximas último última últimos últimas únicamente "
+    "sábado sábados miércoles razón rápido rápida técnico técnica técnicos técnicas mecánico mecánica mecánicos "
+    "mecánicas eléctrico eléctrica eléctricos eléctricas avería averías energía vía vías vehículo vehículos autobús "
+    "teléfono código núcleo allí aquí ningún algún jardín trampolín panorámica olímpica águila "
+    "podrá podrán abrirá abrirán permanecerá permanecerán estará estarán será serán habrá habrán tendrá tendrán "
+    "retrasará retrasarán mantendrá mantendrán realizará realizarán informará comunicará "
+    "ráfaga ráfagas débil débiles difícil difíciles fácil fáciles móvil móviles útil hábil hábiles "
+    "práctica prácticas tráfico tránsito acústica crítico crítica máquina máquinas pisapistas "
+    "Dílar Río Mulhacén Zahareña").split()}
+_FINALES = ((r"([csx])ion$", r"\1ión"), (r"logia(s?)$", r"logía\1"), (r"logic([oa]s?)$", r"lógic\1"),
+            (r"isim([oa]s?)$", r"ísim\1"), (r"grafic([oa]s?)$", r"gráfic\1"))
+
+
+def _con_tilde(w):
+    b = w.lower()
+    bien = _TILDES.get(b) or _TILDES.get(b.capitalize())
+    if not bien:
+        for patron, cambio in _FINALES:
+            if re.search(patron, b):
+                bien = re.sub(patron, cambio, b)
+                break
+    if not bien or bien.lower() == b:
+        return w
+    if bien[:1].isupper() and not w[:1].isupper():      # «rio», «dilar» en minúscula: no es el nombre propio
+        return w
+    return bien.upper() if w.isupper() and len(w) > 1 else (bien[:1].upper() + bien[1:] if w[:1].isupper() else bien)
+
+
 def sin_erratas(texto, avisar=False):
-    """«lass condiciones» → «las condiciones». Solo quita letras repetidas que no existen en español."""
+    """«lass condiciones» → «las condiciones»; «la estacion» → «la estación». Solo quita letras repetidas que no
+    existen en español y pone las tildes que faltan en palabras de la lista: las palabras siguen siendo las de Cetursa."""
     def palabra(m):
         w, i = m.group(0), m.start()
-        if not _DOBLE.search(w) or any(k in w.lower() for k in _NO_TOCAR):
-            return w
-        if w.isupper() and len(w) <= 4 and not texto.isupper():   # siglas
-            return w
-        trozo = (texto[:i].split() or [""])[-1] if texto[:i][-1:].strip() else ""
-        trozo += w + (texto[m.end():].split() or [""])[0] if texto[m.end():][:1].strip() else trozo + w
+        trozo = ((texto[:i].split() or [""])[-1] if texto[:i][-1:].strip() else "") + w
+        trozo += (texto[m.end():].split() or [""])[0] if texto[m.end():][:1].strip() else ""
         if re.search(r"[/@]|www\.|\.(es|com|org|net)\b", trozo, re.I):   # direcciones de web y de correo
             return w
+        bien = w
         antes = texto[:i].rstrip(" \t\"'«(¡¿")
         principio = not antes or antes[-1] in ".!?\n:;"
-        if w[:1].isupper() and not w.isupper() and not principio:   # nombre propio
-            return w
-        bien = _DOBLE.sub(lambda r: r.group(1), w)
-        if avisar:
+        if (_DOBLE.search(w) and not any(k in w.lower() for k in _NO_TOCAR)
+                and not (w.isupper() and len(w) <= 4 and not texto.isupper())              # siglas
+                and not (w[:1].isupper() and not w.isupper() and not principio)):          # nombre propio
+            bien = _DOBLE.sub(lambda r: r.group(1), w)
+        bien = _con_tilde(bien)
+        if avisar and bien != w:
             sys.stderr.write("Errata de Cetursa corregida: «%s» → «%s»\n" % (w, bien))
         return bien
     return re.sub(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", palabra, texto)

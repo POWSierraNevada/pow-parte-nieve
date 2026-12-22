@@ -339,8 +339,8 @@ def pintar():
 def seguir():
     """20-dic, Dulce: «todos los días que haya retraso de apertura hay que volver a mirar el parte unos minutos
     después para ver si ha abierto o no y actualizar el parte y publicarlo».
-    Si la historia de hoy decía «abre a las HH:MM», espera hasta 5 minutos después de esa hora y vuelve a leer
-    el parte. Si ha cambiado (ya abierta, no abre, o abre a otra hora) pinta historias/FECHA-2.jpg (-3, -4) y
+    Si la historia de hoy decía «abre a las HH:MM», vuelve a leer el parte cada 5 minutos (22-dic), y cada minuto
+    desde esa hora. Si ha cambiado (ya abierta, no abre, o abre a otra hora) pinta historias/FECHA-2.jpg (-3, -4) y
     escribe su nombre: quien llama la publica. Si no hay nada nuevo que contar, no escribe nada."""
     log = lambda m: sys.stderr.write(m + "\n")
     hoy = hoy_madrid()
@@ -353,16 +353,15 @@ def seguir():
     h, m = (int(t) for t in ficha["retraso"].split(":"))
     # 20-dic, Dulce: «comprobando cada minuto a partir de la hora que han dicho… hasta que ponga si abren,
     # si cierran definitivamente ese día o si vuelven a retrasar; y si vuelven a retrasar, lo mismo».
+    # 22-dic, Dulce: «cuando hay retraso de apertura tiene que seguir mirándose cada 5 minutos hasta que digan si
+    # abren o cierran» (ese día Cetursa confirmó el cierre a las 9:51, con la apertura anunciada para las 10:30, y
+    # el programa estaba dormido hasta las 10:30). Ya no se espera a la hora anunciada: se mira desde el principio,
+    # cada 5 minutos, y cada minuto desde la hora anunciada (lo del 20-dic).
     objetivo = datetime.datetime.combine(hoy, datetime.time(h % 24, m))
     tope = datetime.datetime.combine(hoy, datetime.time(*[int(t) for t in os.environ.get("TOPE", "14:20").split(":")]))
-    falta = (objetivo - ahora_madrid()).total_seconds()
-    if falta > 4 * 3600:
-        return log("Abre dentro de más de cuatro horas: no se espera.")
-    if falta > 0 and not os.environ.get("SIN_ESPERA"):
-        log("Abre a las %s: espero %d minutos y vuelvo a mirar." % (ficha["retraso"], falta // 60))
-        time.sleep(falta)
+    log("Abre a las %s: miro el parte cada 5 minutos, y cada minuto desde esa hora." % ficha["retraso"])
     x, visto = None, ""
-    while True:                                        # cada minuto, hasta que el parte diga otra cosa
+    while True:                                        # hasta que el parte diga otra cosa
         try:
             el = elegir(leer(), hoy)
             cand = datos(*el) if el else None
@@ -377,7 +376,7 @@ def seguir():
             log("El parte de las %s sigue diciendo que abre a las %s." % (cand["hora"], cand["retraso"]))
         if os.environ.get("UNA_VEZ") or ahora_madrid() >= tope:
             break
-        time.sleep(60)
+        time.sleep(300 if ahora_madrid() < objetivo - datetime.timedelta(minutes=5) else 60)
     if x is None:
         return log("El parte no ha cambiado (he mirado hasta las %s): no se publica nada más." % ahora_madrid().strftime("%H:%M"))
     try:

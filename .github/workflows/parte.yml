@@ -8,8 +8,9 @@ name: Parte de nieve
 #    que todavía es una previsión; 22-dic: el límite pasa de las 9:00 a las 8:53); se mira cada minuto hasta que lo publique;
 #  · nunca con datos del día anterior (parte_nube.elegir comprueba la fecha y la hora del parte);
 #  · estación abierta o cerrada: se publica y ya no hay más partes hasta el día siguiente;
-#  · retraso de apertura: se publica el retraso y, desde la hora que diga Cetursa, se mira cada minuto hasta que
-#    diga si abre, si cierra o si lo retrasa otra vez; cada novedad se publica, y así hasta el final.
+#  · retraso de apertura: se publica el retraso y se sigue mirando el parte cada 5 minutos (22-dic; cada minuto
+#    desde la hora que diga Cetursa) hasta que diga si abre, si cierra o si lo retrasa otra vez; cada novedad
+#    se publica, y así hasta el final.
 #
 # GitHub va en hora UTC y a veces arranca tarde: hay dos relojes (uno para el horario de invierno y otro para
 # el de verano) y el trabajo espera dentro hasta las 8:54 de España. GitHub corta cualquier trabajo a las 6 horas.
@@ -74,7 +75,7 @@ jobs:
           python3 parte_nube.py pintar
           bash publicar.sh "$(date +%F).jpg"
 
-      - name: Si abre tarde, mirar cada minuto desde esa hora y publicar cada novedad
+      - name: Si abre tarde, mirar el parte cada 5 minutos y publicar cada novedad
         if: steps.hecha.outputs.no == '1' && env.PUBLICAR == 'true'
         run: |
           for vuelta in 1 2 3 4 5 6 7 8; do

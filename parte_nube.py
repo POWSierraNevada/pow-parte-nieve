@@ -153,13 +153,13 @@ def avisos(texto):
     t = re.sub(r"\bTs\.\s*", "Telesilla ", t)
     t = re.sub(r"\bTc\.?\s+", "Telecabina ", t)
     t = re.sub(r"\bTq\.\s*", "Telesquí ", t)
-    trozos = re.split(r"(?<=[.!])\s+|(?<=[a-záéíóú][.!])(?=[A-ZÁÉÍÓÚ])|\n+|,\s+(?=[A-ZÁÉÍÓÚ])", t)
+    trozos = re.split(r"(?<=[.!])\s+|(?<=[a-záéíóú][.!])(?=[A-ZÁÉÍÓÚ])|\n+", t)   # 22-dic: ya no se corta por las comas: salía «En caso de apertura, telesillas Emile Allais.» a medias
     # 18-dic: también «Remontes y pistas abiertos.» a secas: no avisa de nada, los números ya lo dicen
     fuera = ("prevision de apertura", "previsión de apertura", "remontes y pistas abiertos")
     salen = []
     for s in trozos:
         s = s.replace("\x01", ", ").strip().rstrip(".").strip()
-        if not s or len(s) > (80 if s.startswith("Telesillas ") else 60) or s.lower().startswith(fuera):
+        if not s or len(s) > 80 or s.lower().startswith(fuera):
             continue
         salen.append(s[:1].upper() + s[1:] + ".")
     orden = lambda s: next((i for i, k in enumerate(("cerrad", "viento", "aforo", "acceso")) if k in s.lower()), 9)

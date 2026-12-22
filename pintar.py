@@ -124,16 +124,21 @@ D[0] = ("Pistas", x["pistas"], "abiertas")   # 20-dic: «eso se lo quitamos» (e
 # 20-dic: «cuando hay retraso de apertura tiene que poner exactamente las mismas palabras que Cetursa»
 import re as _re
 _txt = ((_e[0] if isinstance(_e, (tuple, list)) else _e).get("general", {}) or {}).get("textoprevisionapertura") or ""
-_fr = [s.strip() for s in _re.split(r"(?<=[a-záéíóúñ0-9])\.\s*(?=[A-ZÁÉÍÓÚÑ])", _txt.strip()) if s.strip()]
+_fr = [s.strip() for s in _re.split(r"(?<=[a-záéíóúñ0-9)])\.\s*(?=[A-ZÁÉÍÓÚÑ])", _txt.strip()) if s.strip()]
 CERRADA = bool(x.get("no_abre")) or str(x.get("estado", "")).strip().lower().startswith("cerrad")
 _ret = [s if s.endswith(".") else s + "." for s in _fr if _re.search(r"cerrad|no abr|permanece" if CERRADA else r"retras", s, _re.I)]
 if CERRADA and not _ret: _ret = ["Hoy la estación no abre."]
+# 22-dic: «hay que eliminar esta frase del recuadro: Previsión de apertura para el día 22 de diciembre» (iba pegada tras un paréntesis y no se separaba)
 # 20-dic: «el mensaje del retraso de apertura, cuando lo haya, ponlo más llamativo»: recuadro turquesa justo debajo de la fecha
 BANDA = ('<div style="margin-top:34px;background:rgba(255,255,255,.32);color:#fff;border:5px solid #74b4b5;border-radius:22px;padding:22px 28px;font:700 27px/1.45 F;letter-spacing:.16em;text-transform:uppercase;text-align:center">%s</div>' % " ".join(_ret)) if _ret else ""
 # 20-dic: «en estación cerrada pon esto en negrita: PERMANECE CERRADA HOY»: el resto de la frase, más fino
 if CERRADA and BANDA:
     BANDA = BANDA.replace("font:700 27px/1.45 F", "font:500 27px/1.45 F")
     BANDA = _re.sub(r"(permanecer?[áa]? cerrada hoy|permanecer?[áa]? cerrada|no abr\w+ hoy|cerrada hoy)", r'<b style="font-weight:900">\1</b>', BANDA, count=1, flags=_re.I)
+# 22-dic: «"se retrasa la apertura a las 10:30 h" tiene que estar en negrita»: el resto de la frase, más fino (como en cerrada)
+if BANDA and not CERRADA:
+    BANDA = BANDA.replace("font:700 27px/1.45 F", "font:500 27px/1.45 F")
+    BANDA = _re.sub(r"(se retrasa[^.]*?a las \d{1,2}\s*[:.,]?\s*\d{0,2}\s*h?\b)", r'<b style="font-weight:900">\1</b>', BANDA, count=1, flags=_re.I)
 # 20-dic: «cuando haya retraso hay que marcar que lo que pone abajo es la previsión, porque por el momento está cerrada»
 _prev = [s if s.endswith(".") else s + "." for s in _fr if _re.search(r"previsi[oó]n de apertura", s, _re.I)]
 ES_PREV = (bool(x.get("prevision")) or bool(_ret)) and not CERRADA
@@ -151,7 +156,7 @@ O = {}
 _solo = int(os.environ.get("FOTO", "0"))
 for i, (k, pos, nom) in [z for z in enumerate([(a_, b_, c_) for a_, b_, c_ in FOTOS], 1) if not _solo or z[0] == _solo]:
     O["%d - %s" % (i, nom)] = pag(bg(k, VELO, pos) +
-      ('<div class="abs" style="top:250px;left:80px;right:80px"><div class="pow">POW<i>.</i></div>'
+      ('<div class="abs" style="top:%dpx;left:80px;right:80px"><div class="pow">POW<i>.</i></div>' % (200 if (BANDA and not CERRADA) else 250) +   # 22-dic: «el modelo de retraso de apertura hay que subir el texto un poco»
        '<div style="font:800 128px/.98 F;letter-spacing:-.04em;margin-top:44px">Parte de <span style="color:%s">nieve</span></div>'
        '<div style="font:800 62px/1.1 F;letter-spacing:-.025em;margin-top:16px">%s</div>' % (TQ, FECHA))
       + BANDA +
